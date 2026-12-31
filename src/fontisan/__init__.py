@@ -1,4 +1,4 @@
-"""fontisan-python: Python face of the fontisan font engine.
+"""fontisan: Python face of the fontisan font engine.
 
 Rides the fontisan C-ABI cdylib (the one the Ruby `:ffi` tier uses) through
 ctypes. This release binds the batch audit and table-read surface.

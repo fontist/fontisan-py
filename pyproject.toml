@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-# Owner decision (fontist/fontisan#166): PyPI distribution `fontisan-python`,
-# Python floor >=3.9. The import name is `fontisan`.
-name = "fontisan-python"
+# Owner decision (fontist/fontisan#166): PyPI distribution `fontisan`,
+# Python floor >=3.9. The import name is `fontisan`; repo fontist/fontisan-py.
+name = "fontisan"
 version = "0.1.0"
 description = "Python face of the fontisan font engine: ctypes binding over the fontisan C-ABI cdylib (audit and table-read)"
 readme = "README.md"
@@ -18,7 +18,7 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/fontist/fontisan-python"
+Repository = "https://github.com/fontist/fontisan-py"
 
 [tool.setuptools.packages.find]
 where = ["src"]
