@@ -2,9 +2,9 @@ name: Publish to PyPI
 
 # Trusted publishing (OIDC): requires the owner-side pending-publisher
 # registration on pypi.org. Owner decision (fontist/fontisan#166): the
-# distribution is `fontisan-python` (import name `fontisan`) with Python floor
-# >=3.9 — owner `fontist`, repository `fontisan-python`, workflow
-# `publish.yml` (environment `pypi`). No API token.
+# distribution is `fontisan` (import name `fontisan`) with Python floor
+# >=3.9 — owner `fontist`, repository `fontisan-py`, workflow
+# `release.yml` (environment `pypi`). No API token.
 #
 # Wheels only: every platform wheel vendors the fontisan C-ABI cdylib, so
 # installing needs no Rust toolchain and no fontisan checkout. The audit job
@@ -69,7 +69,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           for attempt in $(seq 1 12); do
-            python -m pip install --upgrade --no-cache-dir "fontisan-python==${VERSION}" pytest && break
+            python -m pip install --upgrade --no-cache-dir "fontisan==${VERSION}" pytest && break
             echo "attempt $attempt: not visible yet; retrying"
             sleep 15
           done
@@ -81,10 +81,10 @@ jobs:
           import importlib.metadata as m
           import os
           want = os.environ["VERSION"]
-          got = m.version("fontisan-python")
+          got = m.version("fontisan")
           assert got == want, f"PyPI served {got}, this release is {want}"
           import fontisan
-          print("audited fontisan-python", got, fontisan.engine_rev())
+          print("audited fontisan", got, fontisan.engine_rev())
           PY
       - name: Fetch the shared corpus
         run: python3 scripts/corpus_fetch.py
