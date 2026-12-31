@@ -3,15 +3,14 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-# PROVISIONAL name. The PyPI name (`fontisan` vs `fontisan-python`) and the
-# Python floor are OWNER decisions (fontist/fontisan#166); nothing is
-# published until they are stated. The import name is `fontisan`.
+# Owner decision (fontist/fontisan#166): PyPI distribution `fontisan-python`,
+# Python floor >=3.9. The import name is `fontisan`.
 name = "fontisan-python"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Python face of the fontisan font engine: ctypes binding over the fontisan C-ABI cdylib (audit and table-read)"
 readme = "README.md"
 license = { text = "BSD-3-Clause" }
-# OWNER DECISION: provisional floor, same as parsanol-python.
+# Owner decision: Python floor >=3.9, same as parsanol-python.
 requires-python = ">=3.9"
 classifiers = [
   "Programming Language :: Python :: 3",
