@@ -2,9 +2,9 @@ name: Wheels
 
 # Builds one wheel per supported platform, vendoring that platform's cdylib,
 # and smokes each wheel by installing it into a clean environment and running
-# the parity suite against it. PUBLISHING is a separate, owner-gated step: the
-# PyPI name and the Python floor are owner decisions (fontist/fontisan#166).
-# There is no publish job in this repository yet.
+# the parity suite against it. Publishing is a separate, owner-gated workflow
+# (publish.yml); the owner decided the PyPI distribution is `fontisan-python`
+# with Python floor >=3.9 (fontist/fontisan#166).
 #
 # The platform list mirrors semalume-py:
 #

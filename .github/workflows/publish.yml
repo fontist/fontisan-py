@@ -1,10 +1,10 @@
 name: Publish to PyPI
 
 # Trusted publishing (OIDC): requires the owner-side pending-publisher
-# registration on pypi.org. The distribution name is the one in
-# `pyproject.toml` (provisional until fontist/fontisan#166 decides it) —
-# owner `fontist`, repository `fontisan-python`, workflow `publish.yml`
-# (environment `pypi`). No API token.
+# registration on pypi.org. Owner decision (fontist/fontisan#166): the
+# distribution is `fontisan-python` (import name `fontisan`) with Python floor
+# >=3.9 — owner `fontist`, repository `fontisan-python`, workflow
+# `publish.yml` (environment `pypi`). No API token.
 #
 # Wheels only: every platform wheel vendors the fontisan C-ABI cdylib, so
 # installing needs no Rust toolchain and no fontisan checkout. The audit job

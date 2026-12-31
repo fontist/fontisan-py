@@ -7,10 +7,9 @@ Ruby `:ffi` tier’s C-ABI cdylib (`fontist/fontisan`
 (`fontisan/lib/libfontisan_cdylib.{so,dylib}` / `fontisan_cdylib.dll`).
 Modeled on `parsanol/parsanol-python`.
 
-> **Provisional.** The package name `fontisan-python` and the Python floor
-> (`requires-python >= 3.9`) are placeholders. The PyPI name (`fontisan` vs
-> `fontisan-python`) and the floor are owner decisions; nothing is published
-> until they are stated. The import name is `fontisan`.
+**Package name and Python floor.** Owner decision (fontist/fontisan#166): the
+PyPI distribution is `fontisan-python` (import name `fontisan`) and the Python
+floor is `requires-python >= 3.9`.
 
 ## Surface (this release)
 
