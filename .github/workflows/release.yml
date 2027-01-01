@@ -11,6 +11,14 @@ name: Publish to PyPI
 # is the honesty leg: it installs the PUBLISHED release from PyPI (not the
 # local tree) on each native platform and replays the corpus parity suite
 # through it.
+#
+# Idempotent recovery: a rerun after a partial publication is safe — the
+# upload step uses skip-existing, so only files missing from PyPI are
+# uploaded. `mode: recover` additionally reads the published PyPI state
+# before building: when every wheel in the build matrix is already on PyPI
+# it skips the wheel build and upload altogether, then runs the published
+# audit and creates/updates the GitHub release (and its tag) from the
+# published PyPI state. No manual tag creation and no local twine.
 
 on:
   workflow_dispatch:
@@ -19,12 +27,52 @@ on:
         description: "Version to publish (x.y.Z; stamped into the wheels, matching the release)"
         required: true
         type: string
+      mode:
+        description: "release = build wheels, publish, audit, GitHub release; recover = publish only what PyPI lacks (skip-existing), audit, and create/update the GitHub release from PyPI state"
+        required: false
+        type: choice
+        default: release
+        options:
+          - release
+          - recover
 
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.repository }}-${{ inputs.version }}
+  cancel-in-progress: false
+
 jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      published: ${{ steps.state.outputs.published }}
+      complete: ${{ steps.state.outputs.complete }}
+      expected: ${{ steps.state.outputs.expected }}
+      present: ${{ steps.state.outputs.present }}
+      missing: ${{ steps.state.outputs.missing }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read the published PyPI state
+        id: state
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          python3 .github/scripts/pypi_release.py preflight \
+            --project fontisan \
+            --version "$VERSION" \
+            --workflow .github/workflows/wheels.yml \
+            --github-output
+
   wheels:
+    needs: preflight
+    if: ${{ inputs.mode == 'release' || needs.preflight.outputs.complete != 'true' }}
     uses: ./.github/workflows/wheels.yml
     with:
       version: ${{ inputs.version }}
@@ -33,9 +81,11 @@ jobs:
 
   publish:
     needs: wheels
+    if: ${{ !cancelled() && needs.wheels.result == 'success' }}
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
+      contents: read
       id-token: write
     steps:
       - uses: actions/download-artifact@v4
@@ -48,9 +98,11 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist
+          skip-existing: true
 
   audit:
-    needs: publish
+    needs: [preflight, publish]
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && (needs.publish.result == 'success' || (needs.publish.result == 'skipped' && needs.preflight.outputs.complete == 'true')) }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -95,13 +147,40 @@ jobs:
             python -m pytest . -q -p no:cacheprovider
 
   github-release:
-    needs: publish
+    needs: [preflight, publish]
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && (needs.publish.result == 'success' || (needs.publish.result == 'skipped' && needs.preflight.outputs.complete == 'true')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: softprops/action-gh-release@v2
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          tag_name: v${{ inputs.version }}
-          name: v${{ inputs.version }}
-          generate_release_notes: true
+          python-version: "3.12"
+      - name: Write release notes from the published PyPI state
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          python3 .github/scripts/pypi_release.py notes \
+            --project fontisan \
+            --version "$VERSION" \
+            --workflow .github/workflows/wheels.yml \
+            --wait 300 \
+            --output "$RUNNER_TEMP/release-notes.md"
+      - name: Create or update the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v${VERSION}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "updating existing release $tag"
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" \
+              --title "$tag" --notes-file "$RUNNER_TEMP/release-notes.md"
+          else
+            echo "creating release $tag at $GITHUB_SHA"
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "$tag" \
+              --notes-file "$RUNNER_TEMP/release-notes.md"
+          fi
